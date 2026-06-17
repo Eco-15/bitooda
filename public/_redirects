@@ -1,0 +1,16 @@
+# Permanent 301 redirects for old URLs still indexed by Google.
+# Netlify processes this file at the CDN edge before the Next.js app runs.
+
+# Investor deck -> proxied (200 rewrite) from the standalone deck site so it
+# lives at bitooda.io/deck. Updating the deck only requires redeploying that site.
+/deck       https://bitooda-autonomous-brokerage.netlify.app/          200
+/deck/*     https://bitooda-autonomous-brokerage.netlify.app/:splat     200
+
+# Old research / volatility content -> homepage (no /research section exists yet)
+/volatility-updates/*    /              301
+
+# Old disclosure links -> the live disclosures page (/disclosures already works)
+/legal/disclosures       /disclosures   301
+
+# Old news content -> homepage (no /blog section exists yet)
+/news/*                  /              301

@@ -72,3 +72,20 @@ All site data as typed exports:
 NEXT_PUBLIC_SUPABASE_URL       # Supabase project URL
 SUPABASE_SERVICE_ROLE_KEY      # Service role key (server-only, bypasses RLS)
 ```
+
+## Planned: KYC/AML Onboarding-as-Login (Microsoft/Azure)
+
+Pivot to Microsoft Entra login + Azure database/Blob storage, remove Supabase, **hosting stays on Netlify**. Full spec: `KYC_ONBOARDING_PLAN.md`.
+
+### Microsoft / Azure access — what to request from Liss
+
+> **Liss** is BitOoda's cybersecurity provider and controls everything Microsoft/Azure. They provision the items below (or grant our developer the rights to). For each, we need the credential/connection artifact back — stored as secrets (Netlify env / Key Vault), never committed.
+
+1. **Entra External ID tenant (customer login)** — CIAM tenant + sign-up/sign-in user flow allowing **all account types** (work/school, personal Microsoft, email) with email verification on. Who administers it?
+2. **App registration** — client ID + client secret; redirect URIs `https://bitooda.io/api/auth/callback/microsoft-entra-id` and `http://localhost:3000/api/auth/callback/microsoft-entra-id`. Either they create it and share creds securely, or grant us **Application Administrator**. → `AUTH_MICROSOFT_ENTRA_ID_ID` / `_SECRET` / `_ISSUER`.
+3. **Azure subscription + resource group + RBAC** — which subscription/RG to use, and a **Contributor** role scoped to that RG for our developer.
+4. **Azure Database for PostgreSQL (Flexible Server)** — provisioned; admin or app DB user; **firewall rule** allowing our dev IP + Netlify egress (or private endpoint + Entra token auth). → `DATABASE_URL` connection string. *(This connection string alone is all that's needed to write the schema — Postgres uses user/password, no API token.)*
+5. **Azure Storage account + private containers** (`kyc-documents`, `signed-agreements`, `resumes`) — access via account key/connection string, managed identity, or SAS. → `AZURE_STORAGE_CONNECTION_STRING`.
+6. **Secrets handling** — do they require **Azure Key Vault**, or are encrypted Netlify env vars acceptable?
+7. **Compliance for KYC PII** — required controls for storing identity documents: encryption at rest/in transit, **data residency/region**, **retention/deletion** policy, access logging/audit, who may view client docs.
+8. **(Email) Outlook/Graph send-as** — to send onboarding emails from a specific M365 mailbox: grant **Mail.Send application permission** + admin consent, scoped to that one mailbox via an **Application Access Policy**. For marketing-scale bulk, use **Azure Communication Services – Email** instead (Exchange Online caps: ~10k recipients/day, 500/msg, 30 msg/min; EXO is not for bulk marketing).
